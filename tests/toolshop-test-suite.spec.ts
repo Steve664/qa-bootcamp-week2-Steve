@@ -101,20 +101,20 @@ test.describe('Toolshop UI Tests', () => {
     await expect(page.getByText('Invalid email or password')).toBeVisible();
   });
 
-  test('search returns results', async ({ page }) => {
-     const firstLoad = page.waitForResponse('**/products**');
+  test('search returns only products whose names contain Pliers', async ({ page }) => {
     await page.goto('https://practicesoftwaretesting.com');
-    await firstLoad;
 
-    const searchInput = page.getByRole('textbox');
-    await searchInput.fill('pliers');
+    await page.locator('[data-test="search-query"]').fill('Pliers');
+    await page.locator('[data-test="search-submit"]').click();
 
-    const searchResponse = page.waitForResponse('**/products/search**');
-    await page.getByRole('button', { name: /search/i }).click();
-    await searchResponse;
+    await expect(page.getByRole('heading', { name: 'Searched for: Pliers' })).toBeVisible();
+    await expect(page.getByText("4 products found for 'Pliers'")).toBeVisible();
 
-    const searchResults = await page.getByRole('link', { name: /pliers/i }).count();
-    expect(searchResults).toBeGreaterThan(0);
+    const productNames = page.locator('[data-test="product-name"]');
+    await expect(productNames).toHaveCount(4);
+
+    const names = await productNames.allTextContents();
+    expect(names.every((name) => name.includes('Pliers'))).toBe(true);
   });
 
   test('filters products by category', async ({ page }) => {
