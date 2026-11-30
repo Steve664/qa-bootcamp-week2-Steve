@@ -101,17 +101,16 @@ test.describe('Toolshop UI Tests', () => {
     await expect(page.getByText('Invalid email or password')).toBeVisible();
   });
 
-  test('search returns results', async ({ page }) => {
-    await page.goto('https://practicesoftwaretesting.com');
+ 
+test('search returns matching products', async ({ page }) => {
+  const storefront = new StorefrontPage(page);
 
-    const searchInput = page.getByRole('textbox');
-    await searchInput.fill('pliers');
+  await storefront.goto();
+  await storefront.searchFor('hammer');
 
-    await page.getByRole('button', { name: /search/i }).click();
+  await storefront.expectSearchResultsMatch('hammer');
+});
 
-    const searchResults = await page.getByRole('link', { name: /pliers/i }).count();
-    expect(searchResults).toBeGreaterThan(0);
-  });
 
   test('filters products by category', async ({ page }) => {
     const storefront = new StorefrontPage(page);

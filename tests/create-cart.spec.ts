@@ -55,7 +55,7 @@ test.describe('Cart API Tests', () => {
 
       // 5. Delete cart
       const deleteRes = await request.delete(`${BASE_URL}/carts/${cartId}`);
-      expect([200, 204]).toContain(deleteRes.status());
+      expect([204]).toContain(deleteRes.status());
 
       const afterDeleteRes = await request.get(`${BASE_URL}/carts/${cartId}`);
       expect(afterDeleteRes.status()).toBe(404);
