@@ -102,12 +102,16 @@ test.describe('Toolshop UI Tests', () => {
   });
 
   test('search returns results', async ({ page }) => {
+     const firstLoad = page.waitForResponse('**/products**');
     await page.goto('https://practicesoftwaretesting.com');
+    await firstLoad;
 
     const searchInput = page.getByRole('textbox');
     await searchInput.fill('pliers');
 
+    const searchResponse = page.waitForResponse('**/products/search**');
     await page.getByRole('button', { name: /search/i }).click();
+    await searchResponse;
 
     const searchResults = await page.getByRole('link', { name: /pliers/i }).count();
     expect(searchResults).toBeGreaterThan(0);
@@ -116,12 +120,36 @@ test.describe('Toolshop UI Tests', () => {
   test('filters products by category', async ({ page }) => {
     const storefront = new StorefrontPage(page);
 
-    await storefront.goto();
+    await storefront.goto('https://with-bugs.practicesoftwaretesting.com/#/');
 
     await expect(storefront.productCards.first()).toBeVisible();
 
     await storefront.selectCategory('Pliers');
     await storefront.expectProductsMatchCategory('Pliers', 4);
   });
+
+
+  test('sorts products by price from low to high', async ({ page }) => {
+    const storefront = new StorefrontPage(page);
+
+    await storefront.goto("https://practicesoftwaretesting.com/#/");
+
+    await expect(storefront.productCards.first()).toBeVisible();
+
+    await storefront.sortBy('Price (Low - High)');
+
+    await expect.poll(async () => {
+      const prices = await storefront.getProductPrices();
+
+      return prices.length > 1 &&
+        prices.every((price, index) =>
+          index === 0 || prices[index - 1] <= price
+        );
+    }, {
+      message: 'Products should be sorted from lowest to highest price'
+    }).toBe(true);
+
+  });
+
 
 });
