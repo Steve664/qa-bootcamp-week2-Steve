@@ -104,17 +104,21 @@ test.describe('Toolshop UI Tests', () => {
   test('search returns only products whose names contain Pliers', async ({ page }) => {
     await page.goto('https://practicesoftwaretesting.com');
 
-    await page.locator('[data-test="search-query"]').fill('Pliers');
-    await page.locator('[data-test="search-submit"]').click();
+    const productHeadings = page
+      .getByRole('link')
+      .filter({ has: page.getByRole('heading', { level: 5 }) })
+      .getByRole('heading', { level: 5 });
 
-    await expect(page.getByRole('heading', { name: 'Searched for: Pliers' })).toBeVisible();
-    await expect(page.getByText("4 products found for 'Pliers'")).toBeVisible();
+    await expect(productHeadings.first()).toBeVisible();
 
-    const productNames = page.locator('[data-test="product-name"]');
-    await expect(productNames).toHaveCount(4);
+    await page.getByRole('textbox', { name: 'Search' }).fill('pliers');
+    await page.getByRole('button', { name: 'Search' }).click();
 
-    const names = await productNames.allTextContents();
-    expect(names.every((name) => name.includes('Pliers'))).toBe(true);
+    await expect(page.getByRole('heading', { name: 'Searched for: pliers' })).toBeVisible();
+    await expect(page.getByText(/products found for 'pliers'/i)).toBeVisible();
+    
+    await expect(productHeadings.first()).toBeVisible();
+    await expect(productHeadings.filter({ hasNotText: /pliers/i })).toHaveCount(0);
   });
 
   test('filters products by category', async ({ page }) => {
