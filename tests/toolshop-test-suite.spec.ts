@@ -66,7 +66,7 @@ test.describe('Cart API Tests', () => {
     } finally {
       // Clean up if the test fails before deletion
       if (cartId) {
-        await request.delete(`${BASE_URL}/carts/${cartId}`).catch(() => {});
+        await request.delete(`${BASE_URL}/carts/${cartId}`).catch(() => { });
       }
     }
   });
@@ -93,8 +93,8 @@ test.describe('Toolshop UI Tests', () => {
     const emailInput = page.getByRole('textbox', { name: /your e-mail/i });
     await emailInput.fill('user@example.com');
 
-  const passwordInput = page.locator('[data-test="password"]');
-      await passwordInput.fill('Password123!');
+    const passwordInput = page.locator('[data-test="password"]');
+    await passwordInput.fill('Password123!');
 
     await page.getByRole('button', { name: /^login$/i }).click();
 
@@ -102,12 +102,16 @@ test.describe('Toolshop UI Tests', () => {
   });
 
   test('search returns results', async ({ page }) => {
+    const firstLoad = page.waitForResponse('**/products**');
     await page.goto('https://practicesoftwaretesting.com');
+    await firstLoad;
 
     const searchInput = page.getByRole('textbox');
     await searchInput.fill('pliers');
 
+    const searchResponse = page.waitForResponse('**/products/search**');
     await page.getByRole('button', { name: /search/i }).click();
+    await searchResponse;
 
     const searchResults = await page.getByRole('link', { name: /pliers/i }).count();
     expect(searchResults).toBeGreaterThan(0);
@@ -116,12 +120,36 @@ test.describe('Toolshop UI Tests', () => {
   test('filters products by category', async ({ page }) => {
     const storefront = new StorefrontPage(page);
 
-    await storefront.goto();
+    await storefront.goto('https://with-bugs.practicesoftwaretesting.com/#/');
 
     await expect(storefront.productCards.first()).toBeVisible();
 
     await storefront.selectCategory('Pliers');
     await storefront.expectProductsMatchCategory('Pliers', 4);
   });
+
+
+  test('sorts products by price from low to high', async ({ page }) => {
+    const storefront = new StorefrontPage(page);
+
+    await storefront.goto("https://practicesoftwaretesting.com/#/");
+
+    await expect(storefront.productCards.first()).toBeVisible();
+
+    const pricesBefore = await storefront.getProductPrices();
+
+    await storefront.sortBy('Price (Low - High)');
+
+    await expect.poll(async () => {
+      const values = await storefront.getProductPrices();
+      const changed = values.join(',') !== pricesBefore.join(',');
+      const inOrder = values.every((price, index) => index === 0 || values[index - 1] <= price);
+      return values.length === pricesBefore.length && changed && inOrder;
+    }, {
+      message: 'Products should be sorted from lowest to highest price'
+    }).toBe(true);
+
+  });
+
 
 });
